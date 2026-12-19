@@ -97,6 +97,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){table{font-size:13px}}
 #mini{display:none}
 @media(max-width:900px){#mini{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-around;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--ruby);color:#fbeff2;font-size:14px}#mini b{font-family:Marcellus,serif;font-weight:400;font-size:24px;color:#f3d27a;margin-left:6px}body.est main{padding-bottom:90px}}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:16px;padding:28px 16px;margin:16px 0;cursor:pointer;color:var(--ink);font-size:16px;font-weight:600;background:var(--panel)}
+.drop.over{border-color:var(--gold)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.drop small{font-weight:400;color:var(--mut);font-size:14px}
+#pPrev img{display:block;max-width:100%;max-height:360px;margin:auto;border-radius:12px}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:14px}
+.pct{position:absolute;top:8px;left:8px;background:var(--ruby);color:#fbeff2;font-size:13px;font-weight:700;padding:2px 9px;border-radius:20px}
+.card{position:relative}
+.est-tag{background:light-dark(#eef2f8,#1d2633);color:light-dark(#2f5d8a,#8fb8e6)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -107,12 +116,29 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" id="install" class="gold" hidden>Install on this computer</button><div id="sync">Loading designs…</div></div>
   </div>
   <nav>
+    <a href="#photo" id="t-photo">Customer photo</a>
     <a href="#estimate" id="t-estimate">Estimate</a>
     <a href="#catalogue" id="t-catalogue">Design catalogue</a>
     <a href="#rates" id="t-rates">Rates &amp; formula</a>
   </nav>
 </header>
 <main>
+
+<section id="v-photo" hidden>
+ <div class="grid">
+  <div>
+   <h2 style="font-size:30px;color:var(--ruby2)">Estimate from a customer's photo</h2>
+   <p class="muted" style="margin:6px 0 0">Add the photo a customer shows you. Your closest past designs and estimates come up, with a suggested price and the stones they used.</p>
+   <label class="drop" id="drop"><input type="file" id="pIn" accept="image/*"><span>Choose a photo</span><small>or drop it here, or paste it</small></label>
+   <label style="max-width:260px">Type, if you know it<select id="pcat"><option value="">Any type</option></select></label>
+   <div id="pPrev" style="margin-top:16px"></div>
+  </div>
+  <aside><div class="slip" id="pSlip"><h2>Suggested estimate</h2><p class="muted">Add a photo to see the closest designs you have made or quoted.</p></div></aside>
+ </div>
+ <h2 id="pResH" style="font-size:24px;margin-top:28px" hidden>Closest designs</h2>
+ <p class="muted" id="pResN"></p>
+ <div class="res" id="pRes"></div>
+</section>
 
 <section id="v-estimate">
  <div class="grid">
@@ -123,6 +149,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
      <label>Name<input id="name" placeholder="e.g. Polki tops"></label>
      <label>Type<select id="cat"></select></label>
      <label>Customer<input id="customer" placeholder="Optional"></label>
+     <label>Status<select id="status"><option value="quote">Estimate given</option><option value="order">Ordered</option><option value="made">Made</option></select></label>
     </div>
     <div class="photoIn" style="margin-top:12px" id="photoBox"></div>
    </fieldset>
@@ -172,6 +199,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <label>Search<input id="q" placeholder="Design code, name, stone, customer"></label>
   <label style="flex:0 1 170px">Type<select id="qcat"><option value="">All types</option></select></label>
   <label style="flex:0 1 170px">Sort<select id="qsort"><option value="new">Newest first</option><option value="pcd">Price code, high to low</option><option value="pca">Price code, low to high</option><option value="wt">14K weight</option></select></label>
+  <label style="flex:0 1 170px">Status<select id="qst"><option value="">Everything</option><option value="made">Made / in sheet</option><option value="quote">Estimates only</option></select></label>
   <label style="flex:0 1 150px">Photos<select id="qph"><option value="1">With photo</option><option value="">All designs</option></select></label>
  </div>
  <p class="muted" id="count"></p>
@@ -239,7 +267,7 @@ let base=[],mine=[],all=[];          // sheet designs, designs saved here, both
 let cur=blankItem(),editId=null;
 let db=null,assets=null,learnedRates={};
 
-function blankItem(){return{code:'',name:'',cat:'Tops / studs',customer:'',gross:'',net:'',wire:'',labour:'',notes:'',photos:[],polki:[],dia:[],cs:[],pearl:[]}}
+function blankItem(){return{status:'quote',code:'',name:'',cat:'Tops / studs',customer:'',gross:'',net:'',wire:'',labour:'',notes:'',photos:[],polki:[],dia:[],cs:[],pearl:[]}}
 
 // ---------- costing, exactly as the sheet ----------
 const lineAmt=l=>l.amt!=null&&l.amt!==''&&!num(l.rate)?num(l.amt):num(l.ct)*num(l.rate);
@@ -273,8 +301,8 @@ function learnRates(){ // latest rate seen for each polki size / diamond type / 
 function fillLists(){for(const k in learnedRates)$('dl-'+k).innerHTML=Object.keys(learnedRates[k]).slice(0,80).map(v=>`<option value="${esc(v)}">`).join('')}
 
 // ---------- form ----------
-$('cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('qcat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
-const F=['code','name','cat','customer','gross','net','wire','labour','notes'];
+$('cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('pcat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');$('qcat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
+const F=['status','code','name','cat','customer','gross','net','wire','labour','notes'];
 function toForm(){F.forEach(f=>$(f).value=cur[f]??'');for(const k in KINDS)drawLines(k);drawPhotos();update()}
 function drawLines(k){const nm=k==='polki'?'size':k==='dia'?'type':'name';
   $('L-'+k).innerHTML=cur[k].map((l,i)=>{const lr=learnedRates[k]?.[key(l)];return`<div class="line" data-k="${k}" data-i="${i}">
@@ -291,13 +319,13 @@ $('f').addEventListener('input',e=>{const r=e.target.closest('.line');
     if(e.target.dataset.f!=='rate'){const lr=learnedRates[r.dataset.k]?.[key(l)];r.querySelector('[data-f=rate]').placeholder=lr?'Last '+Math.round(lr):''}}
   else if(F.includes(e.target.id)){cur[e.target.id]=e.target.value;if(e.target.id==='name'&&!editId)$('cat').value=cur.cat=guessCat(cur.name,cur.code)}
   updAmts();update()});
-$('f').addEventListener('change',e=>{if(e.target.id==='cat'){cur.cat=e.target.value;update()}});
+$('f').addEventListener('change',e=>{if(e.target.id==='cat'){cur.cat=e.target.value;update()}if(e.target.id==='status')cur.status=e.target.value});
 $('f').addEventListener('click',e=>{if(e.target.matches('[data-del]')){const r=e.target.closest('.line');cur[r.dataset.k].splice(+r.dataset.i,1);drawLines(r.dataset.k);update()}});
 
 function drawPhotos(){
   $('photoBox').innerHTML=cur.photos.map((p,i)=>`<img src="${esc(p)}" alt="Design photo ${i+1}">`).join('')+
    (assets?`<label style="flex:0 0 auto"><span class="muted">Add photo</span><input type="file" id="photoIn" accept="image/*" multiple style="min-height:0"></label>`:(cur.photos.length?'':`<span class="muted">Photos can be added once the page has loaded fully.</span>`));
-  const pi=$('photoIn');if(pi)pi.onchange=async()=>{for(const f of pi.files){try{const a=await assets.upload(f);cur.photos.push(a.url)}catch(e){flash('fmsg','Photo not added: '+(e.message||e),1)}}drawPhotos();hot()}}
+  const pi=$('photoIn');if(pi)pi.onchange=async()=>{for(const f of pi.files){try{const a=await assets.upload(f);cur.photos.push(a.url);if(!cur.feat)try{cur.feat=pack(featOf(await createImageBitmap(f)))}catch(e){}}catch(e){flash('fmsg','Photo not added: '+(e.message||e),1)}}drawPhotos();hot()}}
 
 function update(){
   const c=calc(cur,{learn:true});
@@ -351,38 +379,135 @@ function learn(c){
 function simCard(x){const c=calc(x);return`<button type="button" class="sim" data-open="${esc(x.id)}">${x.photos[0]?`<img loading="lazy" src="${esc(x.photos[0])}" alt="">`:'<span class="ph">No photo</span>'}
   <div><b>${esc(x.code)}</b><br>${g3(x.net)} g · PC ${x.src==='sheet'?x.pc:c.pc}</div></button>`}
 
+
+// ---------- customer photo: find the closest designs ----------
+// A photo becomes a small fingerprint: where the fine detail sits (stones, setting) after cropping away the
+// plain background, plus the colours of the piece. The neck stand or plain backdrop is mostly ignored.
+const FK='jewel-feat-v2';let fcache={};try{fcache=JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){}
+const NI=400;function pack(f){const b=new Uint8Array(208+NI);const q=v=>Math.max(-127,Math.min(127,Math.round(v*127)))&255;f.e.forEach((v,i)=>b[i]=q(v));f.h.forEach((v,i)=>b[144+i]=Math.round(v*255));f.i.forEach((v,i)=>b[208+i]=q(v*4));let t='';b.forEach(c=>t+=String.fromCharCode(c));return btoa(t)}
+function unpack(s){const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),e=new Float32Array(144),h=new Float32Array(64),I=new Float32Array(NI);for(let i=0;i<144;i++)e[i]=((b[i]<<24)>>24)/127;for(let i=0;i<64;i++)h[i]=b[144+i]/255;if(b.length>=208+NI)for(let i=0;i<NI;i++)I[i]=((b[208+i]<<24)>>24)/127/4;return{e,h,i:I}}
+async function bmpOf(src){if(src instanceof Blob)return createImageBitmap(src);const r=await fetch(src);if(!r.ok)throw new Error('photo');return createImageBitmap(await r.blob())}
+function featOf(bmp){
+  const M=128,sc=M/Math.max(bmp.width,bmp.height),w=Math.max(8,Math.round(bmp.width*sc)),h=Math.max(8,Math.round(bmp.height*sc));
+  const c1=document.createElement('canvas');c1.width=w;c1.height=h;const x1=c1.getContext('2d',{willReadFrequently:true});
+  x1.drawImage(bmp,0,0,w,h);const d=x1.getImageData(0,0,w,h).data;
+  const br=[[],[],[]],addB=i=>{for(let k=0;k<3;k++)br[k].push(d[i*4+k])};
+  for(let x=0;x<w;x++){addB(x);addB((h-1)*w+x)}for(let y=0;y<h;y++){addB(y*w);addB(y*w+w-1)}
+  const bg=br.map(a=>a.sort((p,q)=>p-q)[a.length>>1]);
+  const fg=new Uint8Array(w*h),rc=new Array(h).fill(0),cc=new Array(w).fill(0);
+  for(let i=0;i<w*h;i++){if(Math.abs(d[i*4]-bg[0])+Math.abs(d[i*4+1]-bg[1])+Math.abs(d[i*4+2]-bg[2])>48){fg[i]=1;rc[(i/w)|0]++;cc[i%w]++}}
+  const span=(a,n)=>{const t=Math.max(1,n*.02);let s=a.findIndex(v=>v>t),e=a.length-1;while(e>s&&a[e]<=t)e--;return s<0?[0,a.length-1]:[s,e]};
+  let[y0,y1]=span(rc,w),[x0,xe]=span(cc,h);
+  if((xe-x0)*(y1-y0)<w*h*.04){x0=0;y0=0;xe=w-1;y1=h-1}
+  const side=Math.max(xe-x0,y1-y0)*1.08+2,cx=(x0+xe)/2,cy=(y0+y1)/2,G=48;
+  const c2=document.createElement('canvas');c2.width=c2.height=G;const x2=c2.getContext('2d',{willReadFrequently:true});
+  x2.fillStyle=`rgb(${bg.join(',')})`;x2.fillRect(0,0,G,G);x2.drawImage(c1,cx-side/2,cy-side/2,side,side,0,0,G,G);
+  const g=x2.getImageData(0,0,G,G).data,L=new Float32Array(G*G);for(let i=0;i<G*G;i++)L[i]=.3*g[i*4]+.59*g[i*4+1]+.11*g[i*4+2];
+  const c3=document.createElement('canvas');c3.width=c3.height=20;const x3=c3.getContext('2d',{willReadFrequently:true});x3.drawImage(c2,0,0,20,20);
+  const g3d=x3.getImageData(0,0,20,20).data,I=new Float32Array(NI);let im=0;for(let k=0;k<NI;k++){I[k]=.3*g3d[k*4]+.59*g3d[k*4+1]+.11*g3d[k*4+2];im+=I[k]}im/=NI;let ino=0;for(let k=0;k<NI;k++){I[k]-=im;ino+=I[k]*I[k]}ino=Math.sqrt(ino)||1;for(let k=0;k<NI;k++)I[k]/=ino;
+  const P=12,e=new Float32Array(P*P),q=G/P;
+  for(let y=1;y<G-1;y++)for(let x=1;x<G-1;x++)e[((y/q)|0)*P+((x/q)|0)]+=Math.hypot(L[y*G+x+1]-L[y*G+x-1],L[(y+1)*G+x]-L[(y-1)*G+x]);
+  let m=0;for(let i=0;i<e.length;i++){e[i]=Math.sqrt(e[i]);m+=e[i]}m/=e.length;let n=0;for(let i=0;i<e.length;i++){e[i]-=m;n+=e[i]*e[i]}n=Math.sqrt(n)||1;for(let i=0;i<e.length;i++)e[i]/=n;
+  const hh=new Float32Array(64);let tot=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=xe;x++){const i=y*w+x;if(!fg[i])continue;hh[(d[i*4]>>6)*16+(d[i*4+1]>>6)*4+(d[i*4+2]>>6)]++;tot++}
+  for(let r=0;r<2&&tot;r++){let mi=0;for(let i=1;i<64;i++)if(hh[i]>hh[mi])mi=i;if(hh[mi]/tot>.35){tot-=hh[mi];hh[mi]=0}else break}
+  for(let i=0;i<64;i++)hh[i]=tot?Math.sqrt(hh[i]/tot):0;
+  return{e,h:hh,i:I}}
+function simScore(a,b){let s1=0,s2=0,s3=0;for(let i=0;i<144;i++)s1+=a.e[i]*b.e[i];for(let i=0;i<64;i++)s2+=a.h[i]*b.h[i];for(let i=0;i<NI;i++)s3+=a.i[i]*b.i[i];return .35*s1+.25*s2+.4*s3}
+let catF=null;
+async function catalogueFeats(prog){
+  const list=all.filter(x=>x.feat||x.photos.length),key=list.map(x=>x.id+(x.feat?'f':x.photos.length)).join();
+  if(catF&&catF.key===key)return catF.list;
+  const out=[];let done=0,dirty=false;
+  const one=async x=>{const fs=[];if(x.feat)fs.push(unpack(x.feat));
+    for(const p of x.feat?[]:x.photos){if(!fcache[p]){try{fcache[p]=pack(featOf(await bmpOf(p)));dirty=true}catch(e){continue}}fs.push(unpack(fcache[p]))}
+    if(fs.length)out.push({x,fs,k:x.photos[0]||x.id});done++;if(done%20===0)prog?.(done,list.length)};
+  for(let i=0;i<list.length;i+=8)await Promise.all(list.slice(i,i+8).map(one));
+  if(dirty)try{localStorage.setItem(FK,JSON.stringify(fcache))}catch(e){}
+  catF={key,list:out};return out}
+const pcOf=x=>x.src==='sheet'?x.pc:calc(x).pc;
+let pQ=null; // last searched photo: {file,f,url,top}
+async function photoSearch(file){
+  if(!file||!/^image\//.test(file.type)){$('pPrev').innerHTML='<p class="muted">That file is not a photo.</p>';return}
+  const url=URL.createObjectURL(file);$('pPrev').innerHTML=`<img src="${url}" alt="Customer's photo">`;
+  $('pSlip').innerHTML='<h2>Suggested estimate</h2><p class="muted" id="pProg">Comparing with your designs…</p>';$('pRes').innerHTML='';$('pResH').hidden=true;$('pResN').textContent='';
+  let f;try{f=featOf(await createImageBitmap(file))}catch(e){$('pSlip').innerHTML='<h2>Suggested estimate</h2><p>This photo could not be read. Try a JPG or PNG.</p>';return}
+  pQ={file,f,url};
+  const list=await catalogueFeats((a,b)=>{const el=$('pProg');if(el)el.textContent=`Reading your design photos… ${a} of ${b} (only the first time)`});
+  showPhotoResults()}
+function showPhotoResults(){if(!pQ)return;const cat=$('pcat').value;
+  const groups=new Map();
+  for(const it of catF.list){let s=Math.max(...it.fs.map(g=>simScore(pQ.f,g)));if(cat&&it.x.cat===cat)s+=.04;
+    const g=groups.get(it.k);if(!g)groups.set(it.k,{s,xs:[it.x]});else{g.xs.push(it.x);g.s=Math.max(g.s,s)}}
+  const top=[...groups.values()].sort((a,b)=>b.s-a.s).slice(0,12);if(!top.length){$('pSlip').innerHTML='<h2>Suggested estimate</h2><p>No design photos to compare with yet.</p>';return}
+  pQ.top=top;const s1=top[0].s,use=top.slice(0,5).map(g=>({...g,w:Math.exp((g.s-s1)/.03)})),W=use.reduce((a,g)=>a+g.w,0);
+  const avg=(g,fn)=>g.xs.reduce((a,x)=>a+fn(x),0)/g.xs.length,wavg=fn=>use.reduce((a,g)=>a+g.w*avg(g,fn),0)/W;
+  const pc=mround(wavg(pcOf),2),code=mround(wavg(x=>calc(x).code),2),net=wavg(x=>num(x.net)),pct=wavg(x=>cts(x,'polki')),dct=wavg(x=>cts(x,'dia')),sct=wavg(x=>cts(x,'cs'));
+  const pcs=top.slice(0,3).map(g=>avg(g,pcOf)),lo=mround(Math.min(...pcs),2),hi=mround(Math.max(...pcs),2);
+  const best=top[0].xs[0],s2=top[1]?.s??0,conf=s1>=.97||(s1>=.92&&s1-s2>=.04)?`Very close to <b>${esc(best.code)}</b>; probably the same design.`:s1>=.8?`Similar to <b>${esc(best.code)}</b> and others below.`:'Nothing very close yet. Treat this as a rough guide.';
+  $('pSlip').innerHTML=`<h2>Suggested estimate</h2>
+   <div class="codes"><div><small>Price code</small><b>${pc}</b><span>${lo===hi?'gold separate':`closest 3: ${lo}–${hi}`}</span></div><div><small>Code</small><b>${code}</b><span>all-in, today's rates</span></div></div>
+   <p>${conf}</p>
+   <ul class="bd"><li><span>14K net, about</span><span>${net.toFixed(1)} g</span></li>${pct>.005?`<li><span>Polki, about</span><span>${pct.toFixed(2)} ct</span></li>`:''}${dct>.005?`<li><span>Diamonds, about</span><span>${dct.toFixed(2)} ct</span></li>`:''}${sct>.005?`<li><span>Colour stones, about</span><span>${sct.toFixed(2)} ct</span></li>`:''}</ul>
+   <p class="muted">Weighted from the ${use.length} closest designs. Photos on a neck stand look alike to the tool, so check the designs below. Make it an estimate to change the stones and weights, then save it so the next similar photo gets priced from it.</p>
+   <div class="acts"><button type="button" class="pri" id="pMake">Make an estimate from this</button></div><div class="msg" id="pmsg" role="status"></div>`;
+  $('pMake').onclick=makeFromPhoto;
+  $('pResH').hidden=false;$('pResN').textContent='Tap a design to see its stones and weights.';
+  $('pRes').innerHTML=top.map(g=>{const x=g.xs[0],c=calc(x),more=g.xs.length-1;
+    return`<button type="button" class="card" data-open="${esc(x.id)}">${x.photos[0]?`<img class="ph" loading="lazy" src="${esc(x.photos[0])}" alt="">`:'<span class="ph">No photo</span>'}<span class="pct">${Math.max(0,Math.round(g.s*100))}%</span>
+     <div><h3>${esc(x.code)}${more?` <span class="muted" style="font-weight:400">+${more} more</span>`:''} ${tagOf(x)}</h3>
+     <div class="muted">${g3(x.net)} g 14K${cts(x,'polki')?` · polki ${+cts(x,'polki').toFixed(2)} ct`:''}${cts(x,'dia')?` · dia ${+cts(x,'dia').toFixed(2)} ct`:''}</div>
+     <div class="c"><span>PC <b>${pcOf(x)}</b></span><span>Code <b>${c.code}</b></span></div></div></button>`}).join('')}
+async function makeFromPhoto(){const g=pQ.top[0],b=g.xs[0],W=pQ.top.slice(0,5);
+  const it=blankItem();it.status='quote';it.cat=$('pcat').value||b.cat;
+  const net=W.reduce((a,g)=>a+Math.exp((g.s-pQ.top[0].s)/.03)*num(g.xs[0].net),0)/W.reduce((a,g)=>a+Math.exp((g.s-pQ.top[0].s)/.03),0);
+  it.net=+net.toFixed(2);it.gross=num(b.gross)&&num(b.net)?+(net*num(b.gross)/num(b.net)).toFixed(2):'';it.wire=b.wire||'';it.labour=b.labour||'';
+  for(const k of['polki','dia','cs','pearl'])it[k]=structuredClone(b[k]||[]);
+  it.notes=`From a customer's photo. Closest: ${pQ.top.slice(0,3).map(g=>g.xs[0].code).join(', ')}. Stones copied from ${b.code}; adjust to the photo.`;
+  it.feat=pack(pQ.f);
+  if(assets){try{const a=await assets.upload(pQ.file);it.photos=[a.url]}catch(e){flash('pmsg','Photo not stored: '+(e.message||e),1)}}
+  editId=null;cur=it;$('save').textContent='Save estimate';$('slipTitle').textContent='Estimate from photo';toForm();location.hash='estimate'}
+$('pIn').onchange=()=>{const f=$('pIn').files[0];$('pIn').value='';photoSearch(f)};
+$('pcat').onchange=showPhotoResults;
+$('pRes').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDesign(b.dataset.open)});
+const drop=$('drop');['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>photoSearch(e.dataTransfer.files[0]));
+addEventListener('paste',e=>{if($('v-photo').hidden)return;const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f)photoSearch(f)});
+
 // ---------- catalogue ----------
 let shown=60;
-function filtered(){const q=$('q').value.trim().toLowerCase(),cat=$('qcat').value,ph=$('qph').value,srt=$('qsort').value;
-  let r=all.filter(x=>(!cat||x.cat===cat)&&(!ph||x.photos.length)&&(!q||[x.code,x.name,x.customer,x.notes,...['polki','dia','cs','pearl'].flatMap(k=>x[k].map(key))].join(' ').toLowerCase().includes(q)));
-  const pcOf=x=>x.src==='sheet'?x.pc:calc(x).pc;
+const stOf=x=>x.src==='sheet'?'made':(x.status||'made');
+const tagOf=x=>stOf(x)==='quote'?'<span class="tag est-tag">Estimate</span>':stOf(x)==='order'?'<span class="tag">Ordered</span>':x.src==='app'?'<span class="tag">New</span>':'';
+function filtered(){const q=$('q').value.trim().toLowerCase(),cat=$('qcat').value,st=$('qst').value,ph=$('qph').value,srt=$('qsort').value;
+  let r=all.filter(x=>(!cat||x.cat===cat)&&(!st||(st==='quote'?stOf(x)==='quote':stOf(x)!=='quote'))&&(!ph||x.photos.length)&&(!q||[x.code,x.name,x.customer,x.notes,...['polki','dia','cs','pearl'].flatMap(k=>x[k].map(key))].join(' ').toLowerCase().includes(q)));
   if(srt==='pcd')r.sort((a,b)=>pcOf(b)-pcOf(a));if(srt==='pca')r.sort((a,b)=>pcOf(a)-pcOf(b));if(srt==='wt')r.sort((a,b)=>num(b.net)-num(a.net));
   return r}
 function drawCat(){const r=filtered();
   $('count').textContent=`${r.length} design${r.length===1?'':'s'}`;
   $('cards').innerHTML=r.slice(0,shown).map(x=>{const c=calc(x),pc=x.src==='sheet'?x.pc:c.pc,code=x.src==='sheet'?(x.code2??c.code):c.code;
    return`<button type="button" class="card" data-open="${esc(x.id)}">${x.photos[0]?`<img class="ph" loading="lazy" src="${esc(x.photos[0])}" alt="">`:'<span class="ph">No photo</span>'}
-   <div><h3>${esc(x.code)} ${x.src==='app'?'<span class="tag">New</span>':''}</h3><span class="muted">${esc(x.name||x.cat)}</span>
+   <div><h3>${esc(x.code)} ${tagOf(x)}</h3><span class="muted">${esc(x.name||x.cat)}</span>
    <div class="muted">${g3(x.gross)} g gross · ${g3(x.net)} g 14K</div>
    <div class="c"><span>PC <b>${pc}</b></span><span>Code <b>${code}</b></span></div></div></button>`}).join('');
   $('more').hidden=r.length<=shown;
   const n=all.filter(x=>num(x.net));
-  $('stats').innerHTML=[['Designs',all.length],['With photos',all.filter(x=>x.photos.length).length],['Saved here',mine.length],
+  $('stats').innerHTML=[['Designs',all.length],['With photos',all.filter(x=>x.photos.length).length],['Estimates given',mine.filter(x=>stOf(x)==='quote').length],
     ['Average 14K weight',n.length?(n.reduce((a,x)=>a+num(x.net),0)/n.length).toFixed(1)+' g':'–']].map(([a,b])=>`<div>${a}<b>${esc(b)}</b></div>`).join('')}
-['q','qcat','qsort','qph'].forEach(i=>$(i).addEventListener('input',()=>{shown=60;drawCat()}));
+['q','qcat','qst','qsort','qph'].forEach(i=>$(i).addEventListener('input',()=>{shown=60;drawCat()}));
 $('more').onclick=()=>{shown+=60;drawCat()};
 $('cards').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDesign(b.dataset.open)});
 
 function openDesign(id){const x=all.find(d=>d.id===id);if(!x)return;const c=calc(x);
   const rows=k=>x[k].map(l=>`<tr><td>${LBL[k]}</td><td>${esc(key(l)||'–')}</td><td class="n">${g3(l.ct)}</td><td class="n">${num(l.rate)?inr(l.rate):'–'}</td><td class="n">${inr(lineAmt(l))}</td></tr>`).join('');
   const sheet=x.src==='sheet';
-  showDlg(`<h2 style="font-size:30px">${esc(x.code)}</h2><p class="muted" style="margin:4px 0 12px">${esc(x.name||'')} · ${esc(x.cat)}${sheet?` · sheet row ${x.row}`:''}${x.customer?' · '+esc(x.customer):''}</p>
+  showDlg(`<h2 style="font-size:30px">${esc(x.code)}</h2><p class="muted" style="margin:4px 0 12px">${tagOf(x)} ${esc(x.name||'')} · ${esc(x.cat)}${sheet?` · sheet row ${x.row}`:''}${x.customer?' · '+esc(x.customer):''}</p>
    ${x.photos.length?`<div class="gal">${x.photos.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:''}
    <div class="codes"><div><small>Price code${sheet?' (sheet)':''}</small><b>${sheet?x.pc:c.pc}</b><span>Today: ${c.pc}</span></div><div><small>Code${sheet?' (sheet)':''}</small><b>${sheet?(x.code2??'–'):c.code}</b><span>Today: ${c.code}</span></div></div>
    <p class="muted">${g3(x.gross)} g gross · ${g3(x.net)} g 14K${num(x.wire)?' · wire '+g3(x.wire)+' g':''} · labour ₹${num(x.labour)||S.labour}/g · fine gold ${c.fine.toFixed(3)} g · cost ${inr(c.cost)}</p>
    <div class="scroll"><table><thead><tr><th>Line</th><th>Size / stone</th><th class="n">Ct</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${['polki','dia','cs','pearl'].map(rows).join('')||'<tr><td colspan="5">No stones recorded</td></tr>'}</tbody></table></div>
    ${x.notes?`<p>${esc(x.notes)}</p>`:''}`,
-   [['Start a new estimate from this',()=>{editId=null;cur={...structuredClone(x),code:'',customer:'',notes:'',photos:[...x.photos],src:undefined,id:undefined};delete cur.sheetCost;$('save').textContent='Save design';$('slipTitle').textContent='Based on '+x.code;toForm();location.hash='estimate'},'pri'],
+   [['Start a new estimate from this',()=>{editId=null;cur={...structuredClone(x),status:'quote',code:'',customer:'',notes:'',photos:[...x.photos],src:undefined,id:undefined};delete cur.sheetCost;$('save').textContent='Save design';$('slipTitle').textContent='Based on '+x.code;toForm();location.hash='estimate'},'pri'],
     ...(sheet?[]:[['Edit',()=>{editId=x.id;cur=structuredClone(x);$('save').textContent='Update design';$('slipTitle').textContent='Editing '+x.code;toForm();location.hash='estimate'}],
       ['Delete',()=>confirmDel(x)]]),['Close',null]])}
 function confirmDel(x){showDlg(`<h2>Delete ${esc(x.code)}?</h2><p>It will be removed and no longer used for suggestions.</p>`,[['Delete',async()=>{mine=mine.filter(m=>m.id!==x.id);merge();lsSave();if(db)try{await db.doc('designs/'+x.id).delete()}catch(e){}drawCat()},'pri'],['Cancel',null]])}
@@ -390,13 +515,14 @@ function confirmDel(x){showDlg(`<h2>Delete ${esc(x.code)}?</h2><p>It will be rem
 // ---------- save ----------
 $('f').addEventListener('submit',async e=>{e.preventDefault();
   if(!num(cur.net)){flash('fmsg','Enter the 14K net weight before saving',1);$('net').focus();return}
-  if(!cur.code.trim()){flash('fmsg','Give the design a code',1);$('code').focus();return}
+  if(!cur.code.trim()){if((cur.status||'quote')==='quote'){const p='EST-'+today().slice(2).replace(/-/g,'')+'-';let n=1;while(all.some(x=>x.code===p+n))n++;cur.code=p+n;$('code').value=cur.code}
+    else{flash('fmsg','Give the design a code',1);$('code').focus();return}}
   const c=calc(cur,{learn:true});
   const lines=k=>cur[k].filter(l=>num(l.ct)).map(l=>({...l,rate:num(l.rate)||learnedRates[k]?.[key(l)]||0}));
   const d={...cur,polki:lines('polki'),dia:lines('dia'),cs:lines('cs'),pearl:lines('pearl'),id:editId||uid(),src:'app',saved:Date.now(),date:cur.date||today(),cost:c.cost,pc:c.pc,code2:c.code};
   const i=mine.findIndex(m=>m.id===d.id);if(i>=0)mine[i]=d;else mine.push(d);
   editId=d.id;cur=structuredClone(d);merge();lsSave();toForm();$('save').textContent='Update design';$('slipTitle').textContent='Editing '+d.code;
-  if(db){try{await db.doc('designs/'+d.id).set(d);flash('fmsg','Saved. It is now in the catalogue and teaches future estimates.')}catch(e){flash('fmsg','Saved on this device; sync failed: '+(e.message||e),1)}}
+  if(db){try{await db.doc('designs/'+d.id).set(d);flash('fmsg',stOf(d)==='quote'?'Estimate saved. It will come up for similar photos and designs.':'Saved. It is now in the catalogue and teaches future estimates.')}catch(e){flash('fmsg','Saved on this device; sync failed: '+(e.message||e),1)}}
   else flash('fmsg','Saved on this device. It is now in the catalogue.')});
 $('newBtn').onclick=()=>{editId=null;cur=blankItem();$('save').textContent='Save design';$('slipTitle').textContent='New estimate';toForm();$('code').focus()};
 
@@ -417,8 +543,8 @@ $('rf').addEventListener('submit',async e=>{e.preventDefault();SK.forEach(k=>S[k
 function flash(id,t,bad){const m=$(id);m.textContent=t;m.style.color=bad?'var(--bad)':'var(--ok)';clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',6000)}
 function showDlg(body,acts){$('dlgB').innerHTML=body;$('dlgA').innerHTML=acts.map(([l,,c],i)=>`<button type="button" data-a="${i}" class="${c||''}">${esc(l)}</button>`).join('');
   $('dlgA').onclick=e=>{const i=e.target.dataset.a;if(i===undefined)return;$('dlg').close();acts[i][1]?.()};$('dlg').showModal();$('dlg').scrollTop=0}
-function route(){const v=['estimate','catalogue','rates'].includes(location.hash.slice(1))?location.hash.slice(1):'estimate';
-  for(const k of['estimate','catalogue','rates']){$('v-'+k).hidden=k!==v;$('t-'+k).classList.toggle('on',k===v)}
+function route(){const V=['photo','estimate','catalogue','rates'],v=V.includes(location.hash.slice(1))?location.hash.slice(1):'photo';
+  for(const k of V){$('v-'+k).hidden=k!==v;$('t-'+k).classList.toggle('on',k===v)}
   document.body.classList.toggle('est',v==='estimate');$('mini').hidden=v!=='estimate';if(v==='catalogue')drawCat();if(v==='rates')drawRates()}
 addEventListener('hashchange',route);
 const LS='jewel-est-v2';
