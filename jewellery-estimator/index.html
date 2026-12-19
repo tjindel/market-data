@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jewellery estimator</title>
-<meta name="claude:search" content="A polki and diamond jewellery estimating tool for 14K open-setting work. Add a customer's photo to find the closest past designs and estimates with a suggested price code, or cost a design line by line from gold, polki, diamonds, colour stones and pearls; estimates are saved so they price future enquiries. Clean white and charcoal with a champagne accent, like an international jewellery house's internal pricing tool.">
+<meta name="claude:search" content="A polki and diamond jewellery estimating tool for 14K open-setting work. Add a customer's photo to find the closest past designs and estimates with a suggested price code, or cost a design line by line from gold, polki, diamonds, colour stones and pearls; estimates are saved so they price future enquiries. Mark designs in stock and share a picture sheet of chosen pieces with customers. Clean white and charcoal with a champagne accent, like an international jewellery house's internal pricing tool.">
 <script type="application/json" id="claude-artifacts-manifest">{"desktop":{"uses":[]}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -111,6 +111,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .drop small{font-weight:400;color:var(--mut);font-size:14px}
 #pPrev img{display:block;max-width:100%;max-height:380px;margin:auto;border-radius:8px}
+.pick{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;margin:0;cursor:pointer}
+.pick input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--btn);cursor:pointer}
+.scard{position:relative}
+.scard.sel .ph{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.scard button{all:unset;display:block;cursor:pointer;width:100%}
+.scard button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar2{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 16px;background:var(--panel);border-radius:10px;margin:20px 0 24px;position:sticky;top:112px;z-index:4}
+.bar2 .grow{flex:1 1 200px;font-size:15px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--btn)}
+.stock-tag{background:light-dark(#e9f2ec,#1c2a22);color:var(--ok)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:48px 20px;text-align:center}
+.empty h3{font-size:28px;margin-bottom:8px}
 .sec{font-size:clamp(26px,3vw,32px);margin-top:44px}
 @media(max-width:600px){table{font-size:13px}main{padding-top:24px}nav{gap:22px}#pPrev img{max-height:200px}.drop{padding:28px 16px;margin:18px 0 12px}}
 #mini{display:none}
@@ -128,6 +141,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <a href="#photo" id="t-photo">Customer photo</a>
     <a href="#estimate" id="t-estimate">Estimate</a>
     <a href="#catalogue" id="t-catalogue">Design catalogue</a>
+    <a href="#stock" id="t-stock">Stock</a>
     <a href="#rates" id="t-rates">Rates &amp; formula</a>
   </nav>
 </header>
@@ -208,12 +222,26 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <label>Search<input id="q" placeholder="Design code, name, stone, customer"></label>
   <label style="flex:0 1 170px">Type<select id="qcat"><option value="">All types</option></select></label>
   <label style="flex:0 1 170px">Sort<select id="qsort"><option value="new">Newest first</option><option value="pcd">Price code, high to low</option><option value="pca">Price code, low to high</option><option value="wt">14K weight</option></select></label>
-  <label style="flex:0 1 170px">Status<select id="qst"><option value="">Everything</option><option value="made">Made / in sheet</option><option value="quote">Estimates only</option></select></label>
+  <label style="flex:0 1 170px">Status<select id="qst"><option value="">Everything</option><option value="stock">In stock</option><option value="made">Made / in sheet</option><option value="quote">Estimates only</option></select></label>
   <label style="flex:0 1 150px">Photos<select id="qph"><option value="1">With photo</option><option value="">All designs</option></select></label>
  </div>
  <p class="muted" id="count"></p>
  <div class="cards" id="cards"></div>
  <div class="acts" style="justify-content:center"><button type="button" id="more" hidden>Show more</button></div>
+</section>
+
+<section id="v-stock" hidden>
+ <div class="intro"><h2>Stock</h2><p>Designs you have ready to sell. Mark a design as in stock from the Design catalogue. Pick the ones a customer should see and share them as a picture sheet, with no costs on it.</p></div>
+ <div class="bar2" id="sBar" hidden>
+  <span class="grow" id="sCount"></span>
+  <button type="button" id="sAll">Select all</button>
+  <label class="chk"><input type="checkbox" id="sShowCode">Show code on sheet</label>
+  <button type="button" class="pri" id="sShare">Share with customer</button>
+  <button type="button" id="sCopy">Copy list</button>
+  <button type="button" id="sRemove">Remove from stock</button>
+ </div>
+ <div class="msg" id="smsg" role="status"></div>
+ <div class="cards" id="sCards"></div>
 </section>
 
 <section id="v-rates" hidden>
@@ -275,6 +303,7 @@ let S={fineRate:15200,labour:350,wastage:15,purity:60,m1:4,m2:2.23};
 let base=[],mine=[],all=[];          // sheet designs, designs saved here, both
 let cur=blankItem(),editId=null;
 let db=null,assets=null,learnedRates={};
+let stock=new Set(),sSel=new Set();
 
 function blankItem(){return{status:'quote',code:'',name:'',cat:'Tops / studs',customer:'',gross:'',net:'',wire:'',labour:'',notes:'',photos:[],polki:[],dia:[],cs:[],pearl:[]}}
 
@@ -487,9 +516,9 @@ addEventListener('paste',e=>{if($('v-photo').hidden)return;const f=[...(e.clipbo
 // ---------- catalogue ----------
 let shown=60;
 const stOf=x=>x.src==='sheet'?'made':(x.status||'made');
-const tagOf=x=>stOf(x)==='quote'?'<span class="tag est-tag">Estimate</span>':stOf(x)==='order'?'<span class="tag">Ordered</span>':x.src==='app'?'<span class="tag">New</span>':'';
+const tagOf=x=>(stock.has(x.id)?'<span class="tag stock-tag">In stock</span> ':'')+(stOf(x)==='quote'?'<span class="tag est-tag">Estimate</span>':stOf(x)==='order'?'<span class="tag">Ordered</span>':x.src==='app'?'<span class="tag">New</span>':'');
 function filtered(){const q=$('q').value.trim().toLowerCase(),cat=$('qcat').value,st=$('qst').value,ph=$('qph').value,srt=$('qsort').value;
-  let r=all.filter(x=>(!cat||x.cat===cat)&&(!st||(st==='quote'?stOf(x)==='quote':stOf(x)!=='quote'))&&(!ph||x.photos.length)&&(!q||[x.code,x.name,x.customer,x.notes,...['polki','dia','cs','pearl'].flatMap(k=>x[k].map(key))].join(' ').toLowerCase().includes(q)));
+  let r=all.filter(x=>(!cat||x.cat===cat)&&(!st||(st==='stock'?stock.has(x.id):st==='quote'?stOf(x)==='quote':stOf(x)!=='quote'))&&(!ph||x.photos.length)&&(!q||[x.code,x.name,x.customer,x.notes,...['polki','dia','cs','pearl'].flatMap(k=>x[k].map(key))].join(' ').toLowerCase().includes(q)));
   if(srt==='pcd')r.sort((a,b)=>pcOf(b)-pcOf(a));if(srt==='pca')r.sort((a,b)=>pcOf(a)-pcOf(b));if(srt==='wt')r.sort((a,b)=>num(b.net)-num(a.net));
   return r}
 function drawCat(){const r=filtered();
@@ -501,7 +530,7 @@ function drawCat(){const r=filtered();
    <div class="c"><span>PC <b>${pc}</b></span><span>Code <b>${code}</b></span></div></div></button>`}).join('');
   $('more').hidden=r.length<=shown;
   const n=all.filter(x=>num(x.net));
-  $('stats').innerHTML=[['Designs',all.length],['With photos',all.filter(x=>x.photos.length).length],['Estimates given',mine.filter(x=>stOf(x)==='quote').length],
+  $('stats').innerHTML=[['Designs',all.length],['With photos',all.filter(x=>x.photos.length).length],['Estimates given',mine.filter(x=>stOf(x)==='quote').length],['In stock',stock.size],
     ['Average 14K weight',n.length?(n.reduce((a,x)=>a+num(x.net),0)/n.length).toFixed(1)+' g':'–']].map(([a,b])=>`<div>${a}<b>${esc(b)}</b></div>`).join('')}
 ['q','qcat','qst','qsort','qph'].forEach(i=>$(i).addEventListener('input',()=>{shown=60;drawCat()}));
 $('more').onclick=()=>{shown+=60;drawCat()};
@@ -517,9 +546,52 @@ function openDesign(id){const x=all.find(d=>d.id===id);if(!x)return;const c=calc
    <div class="scroll"><table><thead><tr><th>Line</th><th>Size / stone</th><th class="n">Ct</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${['polki','dia','cs','pearl'].map(rows).join('')||'<tr><td colspan="5">No stones recorded</td></tr>'}</tbody></table></div>
    ${x.notes?`<p>${esc(x.notes)}</p>`:''}`,
    [['Start a new estimate from this',()=>{editId=null;cur={...structuredClone(x),status:'quote',code:'',customer:'',notes:'',photos:[...x.photos],src:undefined,id:undefined};delete cur.sheetCost;$('save').textContent='Save design';$('slipTitle').textContent='Based on '+x.code;toForm();location.hash='estimate'},'pri'],
+    [stock.has(x.id)?'Remove from stock':'Mark in stock',()=>{setStock([x.id],!stock.has(x.id));openDesign(x.id)}],
     ...(sheet?[]:[['Edit',()=>{editId=x.id;cur=structuredClone(x);$('save').textContent='Update design';$('slipTitle').textContent='Editing '+x.code;toForm();location.hash='estimate'}],
       ['Delete',()=>confirmDel(x)]]),['Close',null]])}
 function confirmDel(x){showDlg(`<h2>Delete ${esc(x.code)}?</h2><p>It will be removed and no longer used for suggestions.</p>`,[['Delete',async()=>{mine=mine.filter(m=>m.id!==x.id);merge();lsSave();if(db)try{await db.doc('designs/'+x.id).delete()}catch(e){}drawCat()},'pri'],['Cancel',null]])}
+
+
+// ---------- stock: mark designs you have, share a clean sheet with a customer ----------
+async function setStock(ids,on){for(const id of ids){if(on)stock.add(id);else{stock.delete(id);sSel.delete(id)}}lsSave();
+  if(!$('v-catalogue').hidden)drawCat();if(!$('v-stock').hidden)drawStock();
+  if(db)try{await db.doc('stock/main').set({ids:[...stock]})}catch(e){flash('smsg','Saved on this device only',1)}}
+const stockItems=()=>all.filter(x=>stock.has(x.id));
+function drawStock(){const r=stockItems();for(const id of[...sSel])if(!stock.has(id))sSel.delete(id);
+  $('sBar').hidden=!r.length;
+  if(!r.length){$('sCards').innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>Nothing marked in stock yet</h3><p class="muted">Open a design in the Design catalogue and choose Mark in stock.</p><div class="acts" style="justify-content:center"><button type="button" class="pri" id="sGo">Open the Design catalogue</button></div></div>`;$('sGo').onclick=()=>location.hash='catalogue';return}
+  $('sCount').textContent=`${r.length} in stock · ${sSel.size} selected`;$('sAll').textContent=sSel.size===r.length?'Clear selection':'Select all';
+  ['sShare','sCopy','sRemove'].forEach(i=>$(i).disabled=!sSel.size);
+  $('sCards').innerHTML=r.map(x=>`<div class="card scard${sSel.has(x.id)?' sel':''}"><button type="button" data-open="${esc(x.id)}">${x.photos[0]?`<img class="ph" loading="lazy" src="${esc(x.photos[0])}" alt="">`:'<span class="ph">No photo</span>'}
+    <div><h3>${esc(x.code)}</h3><span class="muted">${esc(x.name||x.cat)}</span><div class="muted">${g3(x.net)} g 14K${cts(x,'polki')?` · polki ${+cts(x,'polki').toFixed(2)} ct`:''}${cts(x,'dia')?` · dia ${+cts(x,'dia').toFixed(2)} ct`:''}</div></div></button>
+    <label class="pick" title="Select for the customer"><input type="checkbox" data-sel="${esc(x.id)}" ${sSel.has(x.id)?'checked':''} aria-label="Select ${esc(x.code)}"></label></div>`).join('')}
+$('sCards').addEventListener('change',e=>{const id=e.target.dataset.sel;if(!id)return;if(e.target.checked)sSel.add(id);else sSel.delete(id);drawStock()});
+$('sCards').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDesign(b.dataset.open)});
+$('sAll').onclick=()=>{const r=stockItems();if(sSel.size===r.length)sSel.clear();else r.forEach(x=>sSel.add(x.id));drawStock()};
+$('sRemove').onclick=()=>{const ids=[...sSel];showDlg(`<h2>Remove ${ids.length} design${ids.length>1?'s':''} from stock?</h2><p>They stay in the Design catalogue.</p>`,[['Remove',()=>setStock(ids,false),'pri'],['Cancel',null]])};
+const sheetLine=x=>{const c=calc(x),L=[`${g3(x.net)} g 14K`];if(cts(x,'polki'))L.push(`polki ${+cts(x,'polki').toFixed(2)} ct`);if(cts(x,'dia'))L.push(`diamonds ${+cts(x,'dia').toFixed(2)} ct`);if($('sShowCode').checked)L.push(`code ${x.src==='sheet'?(x.code2??c.code):c.code}`);return L.join(' · ')};
+$('sCopy').onclick=async()=>{const t=['Available designs, '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),'',...stockItems().filter(x=>sSel.has(x.id)).map(x=>`${x.code}${x.name?' – '+x.name:''}: ${sheetLine(x)}`)].join('\n');
+  try{await navigator.clipboard.writeText(t);flash('smsg','List copied. Paste it into WhatsApp or an email.')}catch(e){showDlg(`<pre style="white-space:pre-wrap">${esc(t)}</pre>`,[['Close',null]])}};
+// picture sheet: up to 9 designs per image, 3 across, on white
+async function sheetImages(items){const out=[],per=9,C=3,cw=440,ch=560,pad=40,head=150;
+  await document.fonts?.ready;
+  for(let p=0;p<items.length;p+=per){const part=items.slice(p,p+per),rows=Math.ceil(part.length/C);
+    const cv=document.createElement('canvas');cv.width=C*cw+pad*2;cv.height=head+rows*ch+pad;const g=cv.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#141414';g.font='600 56px "Cormorant Garamond", Georgia, serif';g.fillText('Available designs',pad,92);
+    g.font='400 22px Inter, sans-serif';g.fillStyle='#6b6862';g.fillText(new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+(items.length>per?`  ·  page ${p/per+1} of ${Math.ceil(items.length/per)}`:''),pad,128);
+    for(let i=0;i<part.length;i++){const x=part[i],cx=pad+(i%C)*cw,cy=head+((i/C)|0)*ch,box=cw-30;
+      g.strokeStyle='#e6e3dd';g.lineWidth=2;g.strokeRect(cx,cy,box,box);
+      try{const b=await bmpOf(x.photos[0]);const sc=Math.min((box-24)/b.width,(box-24)/b.height),w=b.width*sc,h=b.height*sc;g.drawImage(b,cx+(box-w)/2,cy+(box-h)/2,w,h)}catch(e){g.fillStyle='#6b6862';g.font='22px Inter, sans-serif';g.fillText('No photo',cx+20,cy+box/2)}
+      g.fillStyle='#141414';g.font='600 26px Inter, sans-serif';g.fillText(x.code,cx,cy+box+40,box);
+      g.fillStyle='#6b6862';g.font='400 20px Inter, sans-serif';g.fillText(sheetLine(x),cx,cy+box+72,box)}
+    out.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.9)))}
+  return out}
+$('sShare').onclick=async()=>{const items=stockItems().filter(x=>sSel.has(x.id));if(!items.length)return;flash('smsg','Preparing the sheet…');
+  let blobs;try{blobs=await sheetImages(items)}catch(e){flash('smsg','The sheet could not be made: '+(e.message||e),1);return}
+  const files=blobs.map((b,i)=>new File([b],`available-designs-${today()}${blobs.length>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'}));
+  if(navigator.canShare?.({files})){try{await navigator.share({files,title:'Available designs'});flash('smsg','Shared.');return}catch(e){if(e.name==='AbortError'){flash('smsg','');return}}}
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  flash('smsg',`Saved ${files.length} picture${files.length>1?'s':''} to your downloads. Send ${files.length>1?'them':'it'} to the customer on WhatsApp or email.`)};
 
 // ---------- save ----------
 $('f').addEventListener('submit',async e=>{e.preventDefault();
@@ -552,13 +624,13 @@ $('rf').addEventListener('submit',async e=>{e.preventDefault();SK.forEach(k=>S[k
 function flash(id,t,bad){const m=$(id);m.textContent=t;m.style.color=bad?'var(--bad)':'var(--ok)';clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',6000)}
 function showDlg(body,acts){$('dlgB').innerHTML=body;$('dlgA').innerHTML=acts.map(([l,,c],i)=>`<button type="button" data-a="${i}" class="${c||''}">${esc(l)}</button>`).join('');
   $('dlgA').onclick=e=>{const i=e.target.dataset.a;if(i===undefined)return;$('dlg').close();acts[i][1]?.()};$('dlg').showModal();$('dlg').scrollTop=0}
-function route(){const V=['photo','estimate','catalogue','rates'],v=V.includes(location.hash.slice(1))?location.hash.slice(1):'photo';
+function route(){const V=['photo','estimate','catalogue','stock','rates'],v=V.includes(location.hash.slice(1))?location.hash.slice(1):'photo';
   for(const k of V){$('v-'+k).hidden=k!==v;$('t-'+k).classList.toggle('on',k===v)}
-  document.body.classList.toggle('est',v==='estimate');$('mini').hidden=v!=='estimate';if(v==='catalogue')drawCat();if(v==='rates')drawRates()}
+  document.body.classList.toggle('est',v==='estimate');$('mini').hidden=v!=='estimate';if(v==='catalogue')drawCat();if(v==='stock')drawStock();if(v==='rates')drawRates()}
 addEventListener('hashchange',route);
 const LS='jewel-est-v2';
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({S,mine}))}catch(e){}}
-function lsLoad(){try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){S={...S,...s.S};mine=s.mine||[]}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({S,mine,stock:[...stock]}))}catch(e){}}
+function lsLoad(){try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){S={...S,...s.S};mine=s.mine||[];stock=new Set(s.stock||[])}}catch(e){}}
 function hot(){}
 const H=window.claude?.hot;
 
@@ -583,6 +655,7 @@ async function connect(){
   try{db=await window.claude?.use('db')}catch(e){db=null}
   if(!db){$('sync').textContent+=' · saving on this device';return}
   const timer=setTimeout(()=>$('sync').textContent=`${base.length} designs · sync is slow`,10000);
+  db.doc('stock/main').onSnapshot(s=>{if(s.exists){stock=new Set(s.data().ids||[]);lsSave();if(!$('v-stock').hidden)drawStock();if(!$('v-catalogue').hidden)drawCat()}},()=>{});
   db.doc('settings/main').onSnapshot(s=>{if(s.exists){S={...S,...s.data()};lsSave();if(!$('v-rates').hidden)drawRates();update()}},()=>{});
   let first=true;
   db.collection('designs').onSnapshot(async s=>{clearTimeout(timer);
