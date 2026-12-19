@@ -590,8 +590,11 @@ $('sShare').onclick=async()=>{const items=stockItems().filter(x=>sSel.has(x.id))
   let blobs;try{blobs=await sheetImages(items)}catch(e){flash('smsg','The sheet could not be made: '+(e.message||e),1);return}
   const files=blobs.map((b,i)=>new File([b],`available-designs-${today()}${blobs.length>1?'-'+(i+1):''}.jpg`,{type:'image/jpeg'}));
   if(navigator.canShare?.({files})){try{await navigator.share({files,title:'Available designs'});flash('smsg','Shared.');return}catch(e){if(e.name==='AbortError'){flash('smsg','');return}}}
-  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-  flash('smsg',`Saved ${files.length} picture${files.length>1?'s':''} to your downloads. Send ${files.length>1?'them':'it'} to the customer on WhatsApp or email.`)};
+  const dl=window.claude?await window.claude.use('downloads').catch(()=>null):null;let n=0;
+  if(dl){for(const f of files){try{await dl.save({filename:f.name,data:f});n++}catch(e){if(e?.code==='declined'){flash('smsg','Not saved.');return}if(e?.code==='host_unavailable'){flash('smsg','This app cannot save files. Open it in a browser or on your computer to save the sheet.',1);return}flash('smsg','The sheet could not be saved here: '+(e?.message||e?.code||e),1);return}}}
+  else if(!window.claude){for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();n++}}
+  else{flash('smsg','Saving files is not available in this view. Use Copy list instead.',1);return}
+  flash('smsg',`Saved ${n} picture${n>1?'s':''} to your downloads. Send ${n>1?'them':'it'} to the customer on WhatsApp or email.`)};
 
 // ---------- save ----------
 $('f').addEventListener('submit',async e=>{e.preventDefault();
