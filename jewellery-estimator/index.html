@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jewellery estimator</title>
+<meta name="claude:search" content="A polki and diamond jewellery costing and estimate tool for a jeweller working in 14K open setting. Enter gold weight, polki, diamond, colour stone and pearl lines to get cost, price code, fine gold and all-in code, browse a photo catalogue of past designs by design code, and get estimates learned from similar past designs. Deep ruby and gold, like a jeweller's costing sheet with a design catalogue.">
+<script type="application/json" id="claude-artifacts-manifest">{"desktop":{"uses":[]}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170a0e);--ink:light-dark(#1d1215,#f4ecee);--mut:light-dark(#6d5a60,#b9a5ab);
+--ruby:#6e1027;--ruby2:light-dark(#8d1834,#d04a6c);--gold:light-dark(#9a700c,#e0b84a);--goldbg:light-dark(#fbf3dc,#2b2110);
+--panel:light-dark(#f7f1f2,#22121a);--line:light-dark(#e6d9dc,#3b2530);--field:light-dark(#fff,#1c0e14);--ok:light-dark(#1f6b3a,#6fd496);--bad:light-dark(#a3142f,#ff8098)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.scroll{overflow-x:auto}
+header{background:var(--ruby);color:#fbeff2}
+.top{max-width:1240px;margin:auto;padding:22px 20px 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px);color:#f3d27a}
+header p{margin:4px 0 0;color:#e9c9d2;font-size:15px}
+#sync{font-size:13px;color:#e9c9d2}
+nav{max-width:1240px;margin:auto;padding:14px 20px 0;display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#f4dfe5;text-decoration:none;padding:12px 18px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ruby2)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:24px 20px 60px}
+section[hidden],[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;border-top:1px solid var(--line);margin:0 0 6px;padding:16px 0 10px}
+legend{font-family:Marcellus,serif;font-size:21px;padding:0 10px 0 0;color:var(--ruby2)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 11px;min-height:44px}
+input::placeholder{color:var(--mut);opacity:.75}
+textarea{min-height:64px;resize:vertical}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ruby2);border-color:var(--ruby2);color:#fff}
+button.gold{background:var(--gold);border-color:var(--gold);color:#1d1215}
+button.x{width:44px;padding:0;background:none;border:0;color:var(--mut);font-size:22px}
+.line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,.9fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+.line .amt{font-size:14px;font-variant-numeric:tabular-nums;padding-bottom:12px;text-align:right;color:var(--mut)}
+@media(max-width:560px){.line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.line .nm{grid-column:1/-1}.line .amt{grid-column:1/3;padding:0;text-align:left}}
+.slip{position:sticky;top:12px;background:var(--panel);border-radius:16px;padding:22px;border-top:6px solid var(--gold)}
+.slip h2{font-size:20px;color:var(--mut)}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.codes div{background:var(--bg);border-radius:12px;padding:12px}
+.codes small{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.codes b{display:block;font-family:Marcellus,serif;font-weight:400;font-size:clamp(34px,5vw,46px);line-height:1.1;color:var(--ruby2)}
+.codes span{font-size:13px;color:var(--mut)}
+.bd{list-style:none;margin:10px 0;padding:0}
+.bd li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bd li span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.bd li.sub{font-weight:700}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:var(--line)}
+.bar i{display:block;height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.keys b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.learn{background:var(--goldbg);border-radius:14px;padding:18px;margin-top:18px}
+.learn h3{font-size:20px;color:var(--gold)}
+.learn p{margin:6px 0;font-size:15px}
+.sims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sim{background:var(--bg);border:0;border-radius:10px;padding:0;overflow:hidden;text-align:left;font-weight:400;font-size:13px;min-height:0}
+.sim img,.ph{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--line)}
+.ph{display:grid;place-items:center;color:var(--mut);font-family:Marcellus,serif;font-size:20px}
+.sim div{padding:6px 8px;line-height:1.35}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.muted{color:var(--mut);font-size:14px}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.tools label{flex:1 1 180px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;border:0;padding:0;text-align:left;font-weight:400;font-size:14px;min-height:0;color:var(--ink)}
+.card div{padding:10px 12px 12px;line-height:1.4}
+.card h3{font-family:Inter,sans-serif;font-weight:700;font-size:15px}
+.card .c{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-variant-numeric:tabular-nums}
+.card .c b{color:var(--ruby2);font-size:17px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:20px;background:var(--goldbg);color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:0 0 20px}
+.stats div{background:var(--panel);border-radius:12px;padding:14px;font-size:14px}
+.stats b{display:block;font-family:Marcellus,serif;font-size:28px;font-weight:400;color:var(--ruby2)}
+dialog{border:0;border-radius:16px;padding:0;max-width:760px;width:calc(100% - 24px);max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.dlg{padding:22px}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.gal img{flex:none;width:min(100%,340px);aspect-ratio:1;object-fit:cover;border-radius:12px;scroll-snap-align:start}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.photoIn{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.photoIn img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+@media(max-width:600px){table{font-size:13px}}
+#mini{display:none}
+@media(max-width:900px){#mini{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-around;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--ruby);color:#fbeff2;font-size:14px}#mini b{font-family:Marcellus,serif;font-weight:400;font-size:24px;color:#f3d27a;margin-left:6px}body.est main{padding-bottom:90px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Jewellery estimator</h1><p>Cost a design the way your sheet does, and let past designs price the new ones.</p></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" id="install" class="gold" hidden>Install on this computer</button><div id="sync">Loading designs…</div></div>
+  </div>
+  <nav>
+    <a href="#estimate" id="t-estimate">Estimate</a>
+    <a href="#catalogue" id="t-catalogue">Design catalogue</a>
+    <a href="#rates" id="t-rates">Rates &amp; formula</a>
+  </nav>
+</header>
+<main>
+
+<section id="v-estimate">
+ <div class="grid">
+  <form id="f" autocomplete="off">
+   <fieldset><legend>Design</legend>
+    <div class="row">
+     <label>Design code<input id="code" placeholder="e.g. OS-613"></label>
+     <label>Name<input id="name" placeholder="e.g. Polki tops"></label>
+     <label>Type<select id="cat"></select></label>
+     <label>Customer<input id="customer" placeholder="Optional"></label>
+    </div>
+    <div class="photoIn" style="margin-top:12px" id="photoBox"></div>
+   </fieldset>
+   <fieldset><legend>Gold</legend>
+    <div class="row">
+     <label>Gross wt (g)<input id="gross" type="number" step="0.001" min="0" inputmode="decimal"></label>
+     <label>14K net wt (g)<input id="net" type="number" step="0.001" min="0" inputmode="decimal"></label>
+     <label>Wire wt (g)<input id="wire" type="number" step="0.001" min="0" inputmode="decimal"></label>
+     <label>Labour ₹/g<input id="labour" type="number" step="1" min="0" inputmode="decimal"></label>
+    </div>
+   </fieldset>
+   <fieldset><legend>Polki</legend><div id="L-polki"></div><button type="button" data-add="polki">Add polki</button></fieldset>
+   <fieldset><legend>Diamonds</legend><div id="L-dia"></div><button type="button" data-add="dia">Add diamond</button></fieldset>
+   <fieldset><legend>Colour stones</legend><div id="L-cs"></div><button type="button" data-add="cs">Add colour stone</button></fieldset>
+   <fieldset><legend>Pearls / moti</legend><div id="L-pearl"></div><button type="button" data-add="pearl">Add pearls</button></fieldset>
+   <fieldset><legend>Notes</legend><textarea id="notes" placeholder="Size, customer wishes, worker"></textarea></fieldset>
+   <div class="acts">
+    <button type="submit" class="pri" id="save">Save design</button>
+    <button type="button" id="newBtn">New estimate</button>
+   </div>
+   <div class="msg" id="fmsg" role="status"></div>
+  </form>
+
+  <aside>
+   <div class="slip">
+    <h2 id="slipTitle">New estimate</h2>
+    <div class="codes">
+     <div><small>Price code</small><b id="pc">0</b><span>gold separate</span></div>
+     <div><small>Code</small><b id="cc">0</b><span>all-in</span></div>
+    </div>
+    <div class="muted" id="fg"></div>
+    <div class="bar" id="bar"></div>
+    <div class="keys" id="keys"></div>
+    <ul class="bd" id="bd"></ul>
+    <div class="muted" id="guessNote"></div>
+    <div class="acts"><button type="button" class="gold" id="copyQuote">Copy estimate</button></div>
+    <div class="msg" id="qmsg" role="status"></div>
+   </div>
+   <div class="learn" id="learn"></div>
+  </aside>
+ </div>
+</section>
+
+<section id="v-catalogue" hidden>
+ <div class="stats" id="stats"></div>
+ <div class="tools">
+  <label>Search<input id="q" placeholder="Design code, name, stone, customer"></label>
+  <label style="flex:0 1 170px">Type<select id="qcat"><option value="">All types</option></select></label>
+  <label style="flex:0 1 170px">Sort<select id="qsort"><option value="new">Newest first</option><option value="pcd">Price code, high to low</option><option value="pca">Price code, low to high</option><option value="wt">14K weight</option></select></label>
+  <label style="flex:0 1 150px">Photos<select id="qph"><option value="1">With photo</option><option value="">All designs</option></select></label>
+ </div>
+ <p class="muted" id="count"></p>
+ <div class="cards" id="cards"></div>
+ <div class="acts" style="justify-content:center"><button type="button" id="more" hidden>Show more</button></div>
+</section>
+
+<section id="v-rates" hidden>
+ <form id="rf" style="max-width:860px">
+  <fieldset><legend>Today's rates</legend>
+   <div class="row">
+    <label>Fine gold rate ₹/g<input id="s_fineRate" type="number" step="1" min="0" inputmode="decimal"></label>
+    <label>Labour ₹/g (default)<input id="s_labour" type="number" step="1" min="0" inputmode="decimal"></label>
+   </div>
+  </fieldset>
+  <fieldset><legend>Formula</legend>
+   <div class="row">
+    <label>Gold wastage %<input id="s_wastage" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <label>Fine gold purity %<input id="s_purity" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <label>Price code multiplier<input id="s_m1" type="number" step="0.01" min="0" inputmode="decimal"></label>
+    <label>Code multiplier<input id="s_m2" type="number" step="0.01" min="0" inputmode="decimal"></label>
+   </div>
+   <ul class="muted" style="margin-top:14px">
+    <li>Cost = polki + diamonds + colour stones + pearls + (14K net + wire) × labour</li>
+    <li>Price code = cost × <span id="e_m1"></span> ÷ 1000, rounded to the nearest 2</li>
+    <li>Fine gold = 14K net × (1 + <span id="e_w"></span>%) × <span id="e_p"></span>%</li>
+    <li>Code = (cost + fine gold × fine gold rate) × <span id="e_m2"></span> ÷ 1000, rounded to the nearest 2</li>
+   </ul>
+   <p class="muted">These match the formulas in your "open setting Pricing With Gold seperate" sheet. Older designs keep the codes your sheet gave them; opening one recalculates it at today's rates.</p>
+  </fieldset>
+  <div class="acts"><button type="submit" class="pri">Save rates</button></div>
+  <div class="msg" id="rmsg" role="status"></div>
+ </form>
+</section>
+</main>
+
+<div id="mini" aria-hidden="true"><span>Price code<b id="mpc">0</b></span><span>Code<b id="mcc">0</b></span></div>
+<dialog id="dlg"><div class="dlg"><div id="dlgB"></div><div class="acts" id="dlgA"></div></div></dialog>
+<datalist id="dl-polki"></datalist><datalist id="dl-dia"></datalist><datalist id="dl-cs"></datalist><datalist id="dl-pearl"></datalist>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const g3=n=>(+n||0).toFixed(3).replace(/\.?0+$/,'');
+const mround=(x,m)=>Math.round(x/m)*m;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+const CATS=['Tops / studs','Earrings','Jhumka','Necklace','Choker','Set','Pendant','Bracelet','Bangle / kada','Ring','Maang tikka','Other'];
+function guessCat(name,code){const s=(name||'').toLowerCase();
+  if(/jhum/.test(s))return'Jhumka';if(/tops|stud/.test(s))return'Tops / studs';if(/ear|bali|chand/.test(s))return'Earrings';
+  if(/choker|jalak/.test(s))return'Choker';if(/\bset\b/.test(s))return'Set';if(/neck|haar|mala|rani/.test(s))return'Necklace';
+  if(/pend|locket/.test(s))return'Pendant';if(/brace/.test(s))return'Bracelet';if(/bangle|kada|kangan/.test(s))return'Bangle / kada';
+  if(/ring|angoot/.test(s))return'Ring';if(/tika|tikka|maang/.test(s))return'Maang tikka';
+  if(/-NX/i.test(code||''))return'Necklace';return'Other'}
+const KINDS={polki:{label:'Size / type',unit:'ct',ph:'F 14-18'},dia:{label:'Type',unit:'ct',ph:'DIA'},cs:{label:'Stone',unit:'ct',ph:'Emerald'},pearl:{label:'Pearl',unit:'g / ct',ph:'Moti'}};
+const COLORS={polki:'#c9a227',dia:'#7fa7d6',cs:'#2f8f6a',pearl:'#d9cfc0',making:'#8d1834',gold:'#e3c46a'};
+const LBL={polki:'Polki',dia:'Diamonds',cs:'Colour stones',pearl:'Pearls',making:'Labour',gold:'Fine gold'};
+
+let S={fineRate:15200,labour:350,wastage:15,purity:60,m1:4,m2:2.23};
+let base=[],mine=[],all=[];          // sheet designs, designs saved here, both
+let cur=blankItem(),editId=null;
+let db=null,assets=null,learnedRates={};
+
+function blankItem(){return{code:'',name:'',cat:'Tops / studs',customer:'',gross:'',net:'',wire:'',labour:'',notes:'',photos:[],polki:[],dia:[],cs:[],pearl:[]}}
+
+// ---------- costing, exactly as the sheet ----------
+const lineAmt=l=>l.amt!=null&&l.amt!==''&&!num(l.rate)?num(l.amt):num(l.ct)*num(l.rate);
+function calc(it,opt={}){
+  const rateFor=(k,l)=>num(l.rate)||(opt.learn?(learnedRates[k]?.[key(l)]||0):0);
+  const sum=k=>(it[k]||[]).reduce((a,l)=>a+(num(l.rate)||l.amt==null||l.amt===''?num(l.ct)*rateFor(k,l):num(l.amt)),0);
+  const net=num(it.net),wire=num(it.wire),lab=num(it.labour)||S.labour;
+  const c={polki:sum('polki'),dia:sum('dia'),cs:sum('cs'),pearl:sum('pearl'),making:(net+wire)*lab};
+  c.cost=c.polki+c.dia+c.cs+c.pearl+c.making;
+  c.fine=net*(1+S.wastage/100)*S.purity/100;c.gold=c.fine*S.fineRate;c.total=c.cost+c.gold;
+  c.pc=mround(c.cost*S.m1/1000,2);c.code=mround(c.total*S.m2/1000,2);
+  return c}
+const key=l=>String(l.size??l.type??l.name??'').toUpperCase().replace(/\s+/g,' ').trim();
+const cts=(it,k)=>(it[k]||[]).reduce((a,l)=>a+num(l.ct),0);
+
+// ---------- load the sheet's designs ----------
+function fromSheet(x,i){
+  const code=x.code||('S.No. '+x.sno);
+  const it={id:'s'+i,src:'sheet',row:x.row,code,name:x.name||'',cat:guessCat(x.name,x.code),gross:x.gross,net:x.net,wire:x.wire||0,labour:x.labour||350,
+    polki:x.polki.map(l=>({size:l.size,ct:l.ct,rate:l.rate})),dia:x.dia.map(l=>({type:l.type,ct:l.ct,rate:l.rate})),
+    cs:x.cs.map(l=>({name:l.name,ct:l.ct,rate:l.rate,amt:l.amt})),pearl:x.pearl.map(l=>({name:l.name,ct:l.ct,rate:l.rate,amt:l.amt})),
+    photos:x.photos||[],sheetCost:x.cost,sheetPc:x.priceCode,sheetFine:x.fineGold,sheetCode:x.code2};
+  // older rows in the sheet copied a constant price code; use the formula on their cost there
+  it.pc=x.cost&&x.priceCode&&Math.abs(x.priceCode-mround(x.cost*4/1000,2))<=2?x.priceCode:(x.cost?mround(x.cost*4/1000,2):0);
+  it.code2=x.total&&x.code2&&Math.abs(x.code2-mround(x.total*2.23/1000,2))<=2?x.code2:null;
+  it.cost=x.cost;return it}
+function merge(){all=[...mine.slice().sort((a,b)=>(b.saved||0)-(a.saved||0)),...base.slice().reverse()];learnRates();fillLists()}
+function learnRates(){ // latest rate seen for each polki size / diamond type / stone, newest designs first
+  learnedRates={polki:{},dia:{},cs:{},pearl:{}};
+  for(const it of all)for(const k in learnedRates)for(const l of it[k]||[]){const r=num(l.rate),q=key(l);if(r&&q&&!learnedRates[k][q])learnedRates[k][q]=r}}
+function fillLists(){for(const k in learnedRates)$('dl-'+k).innerHTML=Object.keys(learnedRates[k]).slice(0,80).map(v=>`<option value="${esc(v)}">`).join('')}
+
+// ---------- form ----------
+$('cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('qcat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
+const F=['code','name','cat','customer','gross','net','wire','labour','notes'];
+function toForm(){F.forEach(f=>$(f).value=cur[f]??'');for(const k in KINDS)drawLines(k);drawPhotos();update()}
+function drawLines(k){const nm=k==='polki'?'size':k==='dia'?'type':'name';
+  $('L-'+k).innerHTML=cur[k].map((l,i)=>{const lr=learnedRates[k]?.[key(l)];return`<div class="line" data-k="${k}" data-i="${i}">
+   <label class="nm">${KINDS[k].label}<input data-f="${nm}" list="dl-${k}" value="${esc(l[nm])}" placeholder="${KINDS[k].ph}"></label>
+   <label>${k==='pearl'?'Wt':'Carat'}<input data-f="ct" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(l.ct)}"></label>
+   <label>Rate ₹<input data-f="rate" type="number" step="1" min="0" inputmode="decimal" value="${esc(l.rate)}" placeholder="${lr?'Last '+Math.round(lr):''}"></label>
+   <div class="amt"></div>
+   <button type="button" class="x" data-del aria-label="Remove line">×</button></div>`}).join('');updAmts()}
+function updAmts(){document.querySelectorAll('.line').forEach(r=>{const l=cur[r.dataset.k][r.dataset.i];const lr=num(l.rate)||learnedRates[r.dataset.k]?.[key(l)]||0;
+  const a=num(l.rate)||l.amt==null||l.amt===''?num(l.ct)*lr:num(l.amt);r.querySelector('.amt').textContent=a?inr(a)+(num(l.rate)?'':' (last rate)'):''})}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;cur[k].push({});drawLines(k);update();$('L-'+k).lastElementChild.querySelector('input').focus()});
+$('f').addEventListener('input',e=>{const r=e.target.closest('.line');
+  if(r){const l=cur[r.dataset.k][r.dataset.i];l[e.target.dataset.f]=e.target.value;if(e.target.dataset.f!=='ct')delete l.amt;
+    if(e.target.dataset.f!=='rate'){const lr=learnedRates[r.dataset.k]?.[key(l)];r.querySelector('[data-f=rate]').placeholder=lr?'Last '+Math.round(lr):''}}
+  else if(F.includes(e.target.id)){cur[e.target.id]=e.target.value;if(e.target.id==='name'&&!editId)$('cat').value=cur.cat=guessCat(cur.name,cur.code)}
+  updAmts();update()});
+$('f').addEventListener('change',e=>{if(e.target.id==='cat'){cur.cat=e.target.value;update()}});
+$('f').addEventListener('click',e=>{if(e.target.matches('[data-del]')){const r=e.target.closest('.line');cur[r.dataset.k].splice(+r.dataset.i,1);drawLines(r.dataset.k);update()}});
+
+function drawPhotos(){
+  $('photoBox').innerHTML=cur.photos.map((p,i)=>`<img src="${esc(p)}" alt="Design photo ${i+1}">`).join('')+
+   (assets?`<label style="flex:0 0 auto"><span class="muted">Add photo</span><input type="file" id="photoIn" accept="image/*" multiple style="min-height:0"></label>`:(cur.photos.length?'':`<span class="muted">Photos can be added once the page has loaded fully.</span>`));
+  const pi=$('photoIn');if(pi)pi.onchange=async()=>{for(const f of pi.files){try{const a=await assets.upload(f);cur.photos.push(a.url)}catch(e){flash('fmsg','Photo not added: '+(e.message||e),1)}}drawPhotos();hot()}}
+
+function update(){
+  const c=calc(cur,{learn:true});
+  $('pc').textContent=$('mpc').textContent=c.pc;$('cc').textContent=$('mcc').textContent=c.code;
+  $('fg').textContent=num(cur.net)?`Fine gold ${c.fine.toFixed(3)} g × ${inr(S.fineRate)} = ${inr(c.gold)} · cost ${inr(c.cost)}`:'Enter the 14K net weight to begin';
+  const parts=['polki','dia','cs','pearl','making','gold'].filter(k=>c[k]>0.5),T=parts.reduce((a,k)=>a+c[k],0)||1;
+  $('bar').innerHTML=parts.map(k=>`<i style="width:${c[k]/T*100}%;background:${COLORS[k]}" title="${LBL[k]}"></i>`).join('');
+  $('keys').innerHTML=parts.map(k=>`<span><b style="background:${COLORS[k]}"></b>${LBL[k]} ${Math.round(c[k]/T*100)}%</span>`).join('');
+  const L=[];
+  if(c.polki)L.push([`Polki (${+cts(cur,'polki').toFixed(2)} ct)`,c.polki]);
+  if(c.dia)L.push([`Diamonds (${+cts(cur,'dia').toFixed(2)} ct)`,c.dia]);
+  if(c.cs)L.push([`Colour stones (${+cts(cur,'cs').toFixed(2)} ct)`,c.cs]);
+  if(c.pearl)L.push(['Pearls',c.pearl]);
+  L.push([`Labour (${g3(num(cur.net)+num(cur.wire))} g × ₹${num(cur.labour)||S.labour})`,c.making],['Cost',c.cost,1],[`Fine gold ${c.fine.toFixed(3)} g`,c.gold],['Cost with gold',c.total,1]);
+  $('bd').innerHTML=L.map(([a,b,s])=>`<li${s?' class="sub"':''}><span>${esc(a)}</span><span>${inr(b)}</span></li>`).join('');
+  const usedLast=['polki','dia','cs','pearl'].some(k=>cur[k].some(l=>!num(l.rate)&&num(l.ct)&&learnedRates[k]?.[key(l)]));
+  $('guessNote').textContent=usedLast?'Lines without a rate use the last rate you charged for that size or stone.':'';
+  learn(c);hot();
+}
+
+// ---------- learning from similar designs ----------
+function feats(it){return{cat:it.cat,net:num(it.net),p:cts(it,'polki'),d:cts(it,'dia'),s:cts(it,'cs')}}
+function similar(it,k=6){
+  const a=feats(it),hasSt=a.p+a.d+a.s>0;
+  return all.filter(x=>x.id!==editId&&num(x.net)&&(x.cost||x.src==='app')).map(x=>{const b=feats(x);
+    let d=(a.cat===b.cat?0:(a.cat==='Other'||b.cat==='Other'?0.8:1.6));
+    if(a.net)d+=Math.abs(Math.log((a.net+1)/(b.net+1)))*2;
+    if(hasSt)d+=['p','d','s'].reduce((s,f)=>s+Math.abs(a[f]-b[f])/(a[f]+b[f]+1),0);
+    return{x,d}}).sort((p,q)=>p.d-q.d).slice(0,k)}
+function learn(c){
+  const el=$('learn'),net=num(cur.net),gross=num(cur.gross);
+  if(!all.length){el.innerHTML='<h3>Learned from your designs</h3><p class="muted">Loading your past designs…</p>';return}
+  if(!net&&!gross){el.innerHTML=`<h3>Learned from your designs</h3><p>Pick a type and enter a weight. You'll get a price from your ${all.length} past designs, even before you know the stones.</p><p class="muted">Each design you save makes the next suggestion better.</p>`;return}
+  // if only gross is known, estimate net from similar designs' gross-to-net ratio
+  let it=cur,estNet=net;
+  if(!net){const r=similar({...cur,net:gross*0.85},12).filter(s=>num(s.x.gross));const w=r.reduce((a,s)=>a+1/(s.d+.2),0);
+    estNet=w?gross*r.reduce((a,s)=>a+(num(s.x.net)/num(s.x.gross))/(s.d+.2),0)/w:gross*0.85;it={...cur,net:estNet}}
+  const nb=similar(it),W=nb.reduce((a,s)=>a+1/(s.d+.2),0);
+  const hasStones=c.polki+c.dia+c.cs+c.pearl>0;
+  // cost per gram of 14K from similar designs, applied to this weight
+  const cpg=nb.reduce((a,s)=>a+(calc(s.x).cost/num(s.x.net))/(s.d+.2),0)/W;
+  const pCost=estNet*cpg,p={...calc({...it,polki:[],dia:[],cs:[],pearl:[]})};
+  const pc=mround(pCost*S.m1/1000,2),fine=estNet*(1+S.wastage/100)*S.purity/100,code=mround((pCost+fine*S.fineRate)*S.m2/1000,2);
+  const conf=nb[0]&&nb[0].d<0.5&&nb.length>=4?'Close match':nb[0]&&nb[0].d<1.5?'Fair match':'Rough guide';
+  el.innerHTML=`<h3>Learned from similar designs</h3>
+   <p><b>${hasStones?'Similar designs suggest':'Estimate before stones'}: price code ${pc} · code ${code}</b></p>
+   <p class="muted">${conf}. Similar ${esc(cur.cat.toLowerCase())} cost about ${inr(cpg)} per gram of 14K${net?'':`; estimated 14K net ${estNet.toFixed(2)} g from gross`}.${hasStones?` Your lines give ${c.pc}, ${c.pc>pc*1.1?'above':c.pc<pc*0.9?'below':'in line with'} similar designs.`:''}</p>
+   <div class="sims">${nb.map(s=>simCard(s.x)).join('')}</div>`;
+  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openDesign(b.dataset.open));
+}
+function simCard(x){const c=calc(x);return`<button type="button" class="sim" data-open="${esc(x.id)}">${x.photos[0]?`<img loading="lazy" src="${esc(x.photos[0])}" alt="">`:'<span class="ph">No photo</span>'}
+  <div><b>${esc(x.code)}</b><br>${g3(x.net)} g · PC ${x.src==='sheet'?x.pc:c.pc}</div></button>`}
+
+// ---------- catalogue ----------
+let shown=60;
+function filtered(){const q=$('q').value.trim().toLowerCase(),cat=$('qcat').value,ph=$('qph').value,srt=$('qsort').value;
+  let r=all.filter(x=>(!cat||x.cat===cat)&&(!ph||x.photos.length)&&(!q||[x.code,x.name,x.customer,x.notes,...['polki','dia','cs','pearl'].flatMap(k=>x[k].map(key))].join(' ').toLowerCase().includes(q)));
+  const pcOf=x=>x.src==='sheet'?x.pc:calc(x).pc;
+  if(srt==='pcd')r.sort((a,b)=>pcOf(b)-pcOf(a));if(srt==='pca')r.sort((a,b)=>pcOf(a)-pcOf(b));if(srt==='wt')r.sort((a,b)=>num(b.net)-num(a.net));
+  return r}
+function drawCat(){const r=filtered();
+  $('count').textContent=`${r.length} design${r.length===1?'':'s'}`;
+  $('cards').innerHTML=r.slice(0,shown).map(x=>{const c=calc(x),pc=x.src==='sheet'?x.pc:c.pc,code=x.src==='sheet'?(x.code2??c.code):c.code;
+   return`<button type="button" class="card" data-open="${esc(x.id)}">${x.photos[0]?`<img class="ph" loading="lazy" src="${esc(x.photos[0])}" alt="">`:'<span class="ph">No photo</span>'}
+   <div><h3>${esc(x.code)} ${x.src==='app'?'<span class="tag">New</span>':''}</h3><span class="muted">${esc(x.name||x.cat)}</span>
+   <div class="muted">${g3(x.gross)} g gross · ${g3(x.net)} g 14K</div>
+   <div class="c"><span>PC <b>${pc}</b></span><span>Code <b>${code}</b></span></div></div></button>`}).join('');
+  $('more').hidden=r.length<=shown;
+  const n=all.filter(x=>num(x.net));
+  $('stats').innerHTML=[['Designs',all.length],['With photos',all.filter(x=>x.photos.length).length],['Saved here',mine.length],
+    ['Average 14K weight',n.length?(n.reduce((a,x)=>a+num(x.net),0)/n.length).toFixed(1)+' g':'–']].map(([a,b])=>`<div>${a}<b>${esc(b)}</b></div>`).join('')}
+['q','qcat','qsort','qph'].forEach(i=>$(i).addEventListener('input',()=>{shown=60;drawCat()}));
+$('more').onclick=()=>{shown+=60;drawCat()};
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDesign(b.dataset.open)});
+
+function openDesign(id){const x=all.find(d=>d.id===id);if(!x)return;const c=calc(x);
+  const rows=k=>x[k].map(l=>`<tr><td>${LBL[k]}</td><td>${esc(key(l)||'–')}</td><td class="n">${g3(l.ct)}</td><td class="n">${num(l.rate)?inr(l.rate):'–'}</td><td class="n">${inr(lineAmt(l))}</td></tr>`).join('');
+  const sheet=x.src==='sheet';
+  showDlg(`<h2 style="font-size:30px">${esc(x.code)}</h2><p class="muted" style="margin:4px 0 12px">${esc(x.name||'')} · ${esc(x.cat)}${sheet?` · sheet row ${x.row}`:''}${x.customer?' · '+esc(x.customer):''}</p>
+   ${x.photos.length?`<div class="gal">${x.photos.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:''}
+   <div class="codes"><div><small>Price code${sheet?' (sheet)':''}</small><b>${sheet?x.pc:c.pc}</b><span>Today: ${c.pc}</span></div><div><small>Code${sheet?' (sheet)':''}</small><b>${sheet?(x.code2??'–'):c.code}</b><span>Today: ${c.code}</span></div></div>
+   <p class="muted">${g3(x.gross)} g gross · ${g3(x.net)} g 14K${num(x.wire)?' · wire '+g3(x.wire)+' g':''} · labour ₹${num(x.labour)||S.labour}/g · fine gold ${c.fine.toFixed(3)} g · cost ${inr(c.cost)}</p>
+   <div class="scroll"><table><thead><tr><th>Line</th><th>Size / stone</th><th class="n">Ct</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${['polki','dia','cs','pearl'].map(rows).join('')||'<tr><td colspan="5">No stones recorded</td></tr>'}</tbody></table></div>
+   ${x.notes?`<p>${esc(x.notes)}</p>`:''}`,
+   [['Start a new estimate from this',()=>{editId=null;cur={...structuredClone(x),code:'',customer:'',notes:'',photos:[...x.photos],src:undefined,id:undefined};delete cur.sheetCost;$('save').textContent='Save design';$('slipTitle').textContent='Based on '+x.code;toForm();location.hash='estimate'},'pri'],
+    ...(sheet?[]:[['Edit',()=>{editId=x.id;cur=structuredClone(x);$('save').textContent='Update design';$('slipTitle').textContent='Editing '+x.code;toForm();location.hash='estimate'}],
+      ['Delete',()=>confirmDel(x)]]),['Close',null]])}
+function confirmDel(x){showDlg(`<h2>Delete ${esc(x.code)}?</h2><p>It will be removed and no longer used for suggestions.</p>`,[['Delete',async()=>{mine=mine.filter(m=>m.id!==x.id);merge();lsSave();if(db)try{await db.doc('designs/'+x.id).delete()}catch(e){}drawCat()},'pri'],['Cancel',null]])}
+
+// ---------- save ----------
+$('f').addEventListener('submit',async e=>{e.preventDefault();
+  if(!num(cur.net)){flash('fmsg','Enter the 14K net weight before saving',1);$('net').focus();return}
+  if(!cur.code.trim()){flash('fmsg','Give the design a code',1);$('code').focus();return}
+  const c=calc(cur,{learn:true});
+  const lines=k=>cur[k].filter(l=>num(l.ct)).map(l=>({...l,rate:num(l.rate)||learnedRates[k]?.[key(l)]||0}));
+  const d={...cur,polki:lines('polki'),dia:lines('dia'),cs:lines('cs'),pearl:lines('pearl'),id:editId||uid(),src:'app',saved:Date.now(),date:cur.date||today(),cost:c.cost,pc:c.pc,code2:c.code};
+  const i=mine.findIndex(m=>m.id===d.id);if(i>=0)mine[i]=d;else mine.push(d);
+  editId=d.id;cur=structuredClone(d);merge();lsSave();toForm();$('save').textContent='Update design';$('slipTitle').textContent='Editing '+d.code;
+  if(db){try{await db.doc('designs/'+d.id).set(d);flash('fmsg','Saved. It is now in the catalogue and teaches future estimates.')}catch(e){flash('fmsg','Saved on this device; sync failed: '+(e.message||e),1)}}
+  else flash('fmsg','Saved on this device. It is now in the catalogue.')});
+$('newBtn').onclick=()=>{editId=null;cur=blankItem();$('save').textContent='Save design';$('slipTitle').textContent='New estimate';toForm();$('code').focus()};
+
+$('copyQuote').onclick=async()=>{const c=calc(cur,{learn:true}),L=[];
+  L.push(`${cur.code||'New design'}${cur.name?' – '+cur.name:''}`);if(cur.customer)L.push('For: '+cur.customer);
+  L.push(`Gross ${g3(cur.gross)} g · 14K net ${g3(cur.net)} g`);
+  for(const k of['polki','dia','cs','pearl']){const t=cts(cur,k);if(t)L.push(`${LBL[k]}: ${+t.toFixed(2)} ${k==='pearl'?'':'ct'}`.trim())}
+  L.push(`Fine gold: ${c.fine.toFixed(3)} g`,`Price code: ${c.pc} (gold separate)`,`Code: ${c.code} (all-in)`);
+  const t=L.join('\n');try{await navigator.clipboard.writeText(t);flash('qmsg','Copied')}catch(e){showDlg(`<pre style="white-space:pre-wrap">${esc(t)}</pre>`,[['Close',null]])}};
+
+// ---------- rates ----------
+const SK=['fineRate','labour','wastage','purity','m1','m2'];
+function drawRates(){SK.forEach(k=>$('s_'+k).value=S[k]);$('e_m1').textContent=S.m1;$('e_m2').textContent=S.m2;$('e_w').textContent=S.wastage;$('e_p').textContent=S.purity}
+$('rf').addEventListener('submit',async e=>{e.preventDefault();SK.forEach(k=>S[k]=num($('s_'+k).value));drawRates();lsSave();update();
+  if(db)try{await db.doc('settings/main').set(S)}catch(e){flash('rmsg','Saved on this device only',1);return}flash('rmsg','Saved. Estimates now use these rates.')});
+
+// ---------- misc ----------
+function flash(id,t,bad){const m=$(id);m.textContent=t;m.style.color=bad?'var(--bad)':'var(--ok)';clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',6000)}
+function showDlg(body,acts){$('dlgB').innerHTML=body;$('dlgA').innerHTML=acts.map(([l,,c],i)=>`<button type="button" data-a="${i}" class="${c||''}">${esc(l)}</button>`).join('');
+  $('dlgA').onclick=e=>{const i=e.target.dataset.a;if(i===undefined)return;$('dlg').close();acts[i][1]?.()};$('dlg').showModal();$('dlg').scrollTop=0}
+function route(){const v=['estimate','catalogue','rates'].includes(location.hash.slice(1))?location.hash.slice(1):'estimate';
+  for(const k of['estimate','catalogue','rates']){$('v-'+k).hidden=k!==v;$('t-'+k).classList.toggle('on',k===v)}
+  document.body.classList.toggle('est',v==='estimate');$('mini').hidden=v!=='estimate';if(v==='catalogue')drawCat();if(v==='rates')drawRates()}
+addEventListener('hashchange',route);
+const LS='jewel-est-v2';
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({S,mine}))}catch(e){}}
+function lsLoad(){try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){S={...S,...s.S};mine=s.mine||[]}}catch(e){}}
+function hot(){}
+const H=window.claude?.hot;
+
+async function start(data){
+  lsLoad();
+  if(data?.cur){cur=data.cur;editId=data.editId||null;if(editId){$('save').textContent='Update design';$('slipTitle').textContent='Editing '+(cur.code||'')}}
+  H?.snapshot(()=>({cur,editId}));
+  toForm();route();
+  try{const r=await fetch('designs.json');const j=await r.json();base=j.items.map(fromSheet);
+    if(j.rates&&!localStorage.getItem?.(LS))Object.assign(S,{fineRate:j.rates.fineGold||S.fineRate,labour:j.rates.labour||S.labour})}catch(e){$('sync').textContent='Could not load past designs'}
+  merge();toForm();route();$('sync').textContent=`${base.length} designs from your sheet`;
+  connect();
+}
+H?.ready?H.ready(start):start(H?.data??{});
+
+async function connect(){
+  try{const dk=await window.claude?.use('desktop');const st=await dk?.install?.state?.();const b=$('install');
+    if(st==='available'){b.hidden=false;b.onclick=async()=>{try{await dk.install.request()}catch(e){}}}
+    else if(st==='installed'&&dk.install.open){b.hidden=false;b.textContent='Open desktop app';b.onclick=()=>dk.install.open()}}catch(e){}
+  try{assets=await window.claude?.use('assets')}catch(e){}
+  drawPhotos();
+  try{db=await window.claude?.use('db')}catch(e){db=null}
+  if(!db){$('sync').textContent+=' · saving on this device';return}
+  const timer=setTimeout(()=>$('sync').textContent=`${base.length} designs · sync is slow`,10000);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){S={...S,...s.data()};lsSave();if(!$('v-rates').hidden)drawRates();update()}},()=>{});
+  let first=true;
+  db.collection('designs').onSnapshot(async s=>{clearTimeout(timer);
+    const remote=s.docs.map(x=>({...x.data()}));
+    if(first&&!s.metadata?.fromCache){first=false;const ids=new Set(remote.map(d=>d.id));
+      for(const d of mine)if(!ids.has(d.id)){remote.push(d);try{await db.doc('designs/'+d.id).set(d)}catch(e){}}}
+    mine=remote;merge();lsSave();$('sync').textContent=`${base.length} sheet designs · ${mine.length} saved here · synced`;
+    if(!$('v-catalogue').hidden)drawCat();update()},
+    ()=>{clearTimeout(timer);$('sync').textContent=`${base.length} designs · saving on this device`});
+}
+}
+</script>
+</body>
+</html>
